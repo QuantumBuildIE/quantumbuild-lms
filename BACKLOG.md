@@ -2797,4 +2797,26 @@ CRITICAL: claude-opus-4-1-20250805 discontinuing in 8 days (Aug 5). Migrate to c
 
 There is a new legal regulatory requirement from the Irish Government in the homecare sector, which means there are now two regulatory documents that homecare providers must adhere to from HIQA and Legal. The system currently allows for a Regulatory document at the application level and Standards documents at the tenant level.  We need to ensure we can upload multiple Regulatory documents at the application level and multiple Standards documents at the tenant level, to cater for these new Regulatory changes.
 
+---
+
+### 43 - R2StorageService list-based deletes do not paginate
+
+- **Priority:** P3
+- **Origin:** `[Engineering]`
+- **Status:** Open
+
+`ListObjectsV2Async` in `R2StorageService` returns up to 1000 objects per call. Three methods call it exactly once and delete only the first page:
+
+- `R2StorageService.cs:437` (talk-delete, `DeleteToolboxTalkFilesAsync`)
+- `R2StorageService.cs:571` (talk-delete sibling, `DeleteFilesByFolderAsync`)
+- `R2StorageService.cs:867` (`DeleteSessionFilesAsync`)
+
+Where more than 1000 objects sit under the listed prefix, later pages are never examined, so orphan files stay in the bucket after delete. For session deletes the prefix is one session, so this needs a single session with more than 1000 files (e.g. video jobs with many extracted frames, PDF jobs with many pages). For the two talk-delete methods the prefix is tenant-wide (or tenant plus folder) and filtering by talk happens after listing, so any tenant with more than 1000 objects there can be affected, however few files the talk has.
+
+The tenant-wide delete (`DeleteAllTenantFilesAsync`, line 622) already handles pagination correctly (`ContinuationToken` loop) — mirror that pattern in the three above.
+
+Severity: low. Orphan files cost R2 storage but have no functional impact; no customer-facing bug. Worth fixing alongside any future R2-related work.
+
+Discovered: during sentry-r2-nullref fix recon, 2026-12-13.
+
 _End of BACKLOG.md._

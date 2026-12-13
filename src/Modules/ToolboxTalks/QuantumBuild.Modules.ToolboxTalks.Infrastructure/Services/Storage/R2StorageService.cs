@@ -443,7 +443,7 @@ public class R2StorageService : IR2StorageService, IDisposable
             var response = await _s3Client.ListObjectsV2Async(listRequest, cancellationToken);
 
             // Filter objects that match this toolbox talk's ID pattern
-            var keysToDelete = response.S3Objects
+            var keysToDelete = (response.S3Objects ?? [])
                 .Where(obj => obj.Key.Contains($"_{shortId}.") || obj.Key.Contains($"_{shortId}_"))
                 .Select(obj => new KeyVersion { Key = obj.Key })
                 .ToList();
@@ -576,7 +576,7 @@ public class R2StorageService : IR2StorageService, IDisposable
 
             var response = await _s3Client.ListObjectsV2Async(listRequest, cancellationToken);
 
-            var keysToDelete = response.S3Objects
+            var keysToDelete = (response.S3Objects ?? [])
                 .Where(obj => obj.Key.Contains($"_{shortId}.") || obj.Key.Contains($"_{shortId}_"))
                 .Select(obj => new KeyVersion { Key = obj.Key })
                 .ToList();
@@ -629,10 +629,11 @@ public class R2StorageService : IR2StorageService, IDisposable
             {
                 var response = await _s3Client.ListObjectsV2Async(listRequest, cancellationToken);
 
-                if (response.S3Objects.Count == 0)
+                var s3Objects = response.S3Objects ?? [];
+                if (s3Objects.Count == 0)
                     break;
 
-                var keysToDelete = response.S3Objects
+                var keysToDelete = s3Objects
                     .Where(obj => !StorageKeys.IsTenantBrandingKey(tenantId, obj.Key))
                     .Select(obj => new KeyVersion { Key = obj.Key })
                     .ToList();
@@ -871,7 +872,7 @@ public class R2StorageService : IR2StorageService, IDisposable
 
             var response = await _s3Client.ListObjectsV2Async(listRequest, cancellationToken);
 
-            var keysToDelete = response.S3Objects
+            var keysToDelete = (response.S3Objects ?? [])
                 .Select(obj => new KeyVersion { Key = obj.Key })
                 .ToList();
 
